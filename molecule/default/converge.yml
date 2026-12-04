@@ -41,7 +41,7 @@
         - libssl-dev
         - libpq-dev
         - gfortran
-        - libatlas-base-dev
+        - libopenblas-dev
         - libjpeg-dev
         - libxml2-dev
         - libxslt1-dev

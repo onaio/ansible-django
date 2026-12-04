@@ -1,22 +1,50 @@
----
-- name: Ensure `GnuPG` is installed
+- name: Ensure the APT repository tooling is installed
   ansible.builtin.apt:
-    name: gnupg
+    name:
+      - gnupg
+      - python3-debian
     state: present
-    update_cache: "yes"
+    update_cache: true
   become: true
   become_user: root
 
-- name: Add deadsnakes PPA
-  ansible.builtin.apt_repository:
-    repo: "{{ django_python_apt_ppa }}"
-    state: present
+- name: Add the Python PPA
+  when: django_python_apt_ppa | length > 0
+  vars:
+    _ppa_owner: "{{ (django_python_apt_ppa | regex_replace('^ppa:', '')).split('/') | first }}"
+    _ppa_name: "{{ (django_python_apt_ppa | regex_replace('^ppa:', '')).split('/') | last }}"
   become: true
   become_user: root
-  register: deadsnakes_ppa
-  retries: 3
-  delay: 10
-  until: deadsnakes_ppa is success
+  block:
+    # A one-line entry for the same PPA without Signed-By makes apt refuse
+    # both sources with a "Conflicting values set for option Signed-By" error.
+    - name: Find one-line source files for the Python PPA
+      ansible.builtin.find:
+        paths: /etc/apt/sources.list.d
+        patterns: "*.list"
+        contains: ".*ppa\\.launchpad(content)?\\.net/{{ _ppa_owner }}/{{ _ppa_name }}/.*"
+      register: _ppa_list_files
+
+    - name: Remove one-line source files for the Python PPA
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _ppa_list_files.files }}"
+      loop_control:
+        label: "{{ item.path }}"
+
+    - name: Add the Python PPA source
+      ansible.builtin.deb822_repository:
+        name: "{{ _ppa_owner }}-{{ _ppa_name }}"
+        types: deb
+        uris: "https://ppa.launchpadcontent.net/{{ _ppa_owner }}/{{ _ppa_name }}/ubuntu"
+        suites: "{{ ansible_distribution_release }}"
+        components: main
+        signed_by: "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x{{ django_python_apt_ppa_key_fingerprint }}"
+      register: _ppa_source
+      retries: 3
+      delay: 10
+      until: _ppa_source is success
 
 - name: Install python packages
   ansible.builtin.apt:
