@@ -20,7 +20,8 @@ Some of the more important variables are briefly described below. You can see al
 ```yml
 django_system_user: "django_app" # name of the user that will own the django installation
 
-django_python_apt_ppa: "ppa:deadsnakes/ppa" # The repository used to install python
+django_python_apt_ppa: "ppa:deadsnakes/ppa" # The repository used to install python; empty to skip it
+django_python_apt_ppa_key_fingerprint: "F23C5A6CF475977595C89F51BA6932366A755776" # Signing key of the PPA
 django_python_version: "python3.8" # the python version to use with pip commands
 django_python_packages: # the python packages that would be required
   - "{{ django_python_version }}"
