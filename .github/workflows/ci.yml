@@ -20,10 +20,10 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: '3.13'
 
       - name: Install dependencies
-        run: pip3 install yamllint ansible-lint
+        run: pip3 install "ansible==14.*" "ansible-lint==26.*" "yamllint==1.*"
 
       - name: Lint YAML
         run: yamllint .
@@ -45,10 +45,10 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: '3.13'
 
       - name: Install test dependencies
-        run: pip install ansible molecule molecule-plugins[docker] pytest-testinfra docker
+        run: pip3 install "ansible==14.*" "molecule==26.*" "molecule-plugins[docker]==26.*" pytest-testinfra docker
 
       - name: Run Molecule tests
         run: molecule test --all
