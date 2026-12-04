@@ -1,6 +1,6 @@
 ---
 - name: Run Django init commands
-  django_manage:
+  community.general.django_manage:
     command: "{{ item }}"
     app_path: "{{ django_checkout_path }}"
     virtualenv: "{{ django_venv_path }}"
