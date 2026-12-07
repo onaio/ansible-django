@@ -8,7 +8,7 @@
   when: django_desired_sha is not defined
 
 - name: Run Django init commands
-  django_manage:
+  community.general.django_manage:
     command: "{{ item }}"
     app_path: "{{ django_release_path }}"
     virtualenv: "{{ django_venv_path }}"

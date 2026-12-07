@@ -4,7 +4,9 @@ django_system_group: "www-data"
 django_system_user_home: "/home/{{ django_system_user }}"
 
 # python
+# Set to "" to install Python without a PPA
 django_python_apt_ppa: "ppa:deadsnakes/ppa"
+django_python_apt_ppa_key_fingerprint: "F23C5A6CF475977595C89F51BA6932366A755776"
 django_python_packages:
   - "{{ django_python_version }}"
   - "{{ django_python_version }}-dev"
