@@ -33,6 +33,24 @@
       loop_control:
         label: "{{ item.path }}"
 
+    - name: Ensure the APT keyrings directory exists
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: "0755"
+
+    # The keyserver's armored output differs between requests, so the key is
+    # fetched once rather than handed to deb822_repository as a URL.
+    - name: Download the Python PPA signing key
+      ansible.builtin.get_url:
+        url: "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x{{ django_python_apt_ppa_key_fingerprint }}"
+        dest: "/etc/apt/keyrings/{{ _ppa_owner }}-{{ _ppa_name }}.asc"
+        mode: "0644"
+      register: _ppa_key
+      retries: 3
+      delay: 10
+      until: _ppa_key is success
+
     - name: Add the Python PPA source
       ansible.builtin.deb822_repository:
         name: "{{ _ppa_owner }}-{{ _ppa_name }}"
@@ -40,11 +58,7 @@
         uris: "https://ppa.launchpadcontent.net/{{ _ppa_owner }}/{{ _ppa_name }}/ubuntu"
         suites: "{{ ansible_distribution_release }}"
         components: main
-        signed_by: "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x{{ django_python_apt_ppa_key_fingerprint }}"
-      register: _ppa_source
-      retries: 3
-      delay: 10
-      until: _ppa_source is success
+        signed_by: "/etc/apt/keyrings/{{ _ppa_owner }}-{{ _ppa_name }}.asc"
 
 - name: Install python packages
   ansible.builtin.apt:
