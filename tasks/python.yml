@@ -39,8 +39,14 @@
         state: directory
         mode: "0755"
 
-    # The keyserver's armored output differs between requests, so the key is
-    # fetched once rather than handed to deb822_repository as a URL.
+    - name: Check for the Python PPA signing key
+      ansible.builtin.stat:
+        path: "/etc/apt/keyrings/{{ _ppa_owner }}-{{ _ppa_name }}.asc"
+      register: _ppa_key_file
+
+    # The keyserver's armored output differs between requests, and get_url
+    # re-downloads an existing file unless given a checksum, so the key is
+    # fetched only when it is missing.
     - name: Download the Python PPA signing key
       ansible.builtin.get_url:
         url: "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x{{ django_python_apt_ppa_key_fingerprint }}"
@@ -50,6 +56,7 @@
       retries: 3
       delay: 10
       until: _ppa_key is success
+      when: not _ppa_key_file.stat.exists
 
     - name: Add the Python PPA source
       ansible.builtin.deb822_repository:
