@@ -3,11 +3,42 @@
   hosts: all
   pre_tasks:
     - name: Update apt cache.
-      apt: update_cache=yes cache_valid_time=600
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 600
       when: ansible_os_family == 'Debian'
 
-    - name: Wait for systemd to complete initialization.  # noqa 303
-      command: systemctl is-system-running
+    - name: Add a shared source list with the old one-line Python PPA entry
+      ansible.builtin.copy:
+        dest: /etc/apt/sources.list.d/shared.list
+        force: false
+        content: |
+          deb http://archive.ubuntu.com/ubuntu {{ ansible_distribution_release }} main
+          deb http://ppa.launchpad.net/deadsnakes/ppa/ubuntu {{ ansible_distribution_release }} main
+        mode: "0644"
+
+    - name: Add the old one-line Python PPA entry to the main source list
+      ansible.builtin.shell: |
+        echo "deb http://ppa.launchpad.net/deadsnakes/ppa/ubuntu {{ ansible_distribution_release }} main" >> /etc/apt/sources.list
+        touch /etc/apt/.main-list-fixture-seeded
+      args:
+        creates: /etc/apt/.main-list-fixture-seeded
+
+    - name: Ensure the APT keyrings directory exists
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: "0755"
+
+    - name: Add a stale Python PPA signing key
+      ansible.builtin.copy:
+        dest: /etc/apt/keyrings/deadsnakes-ppa.asc
+        force: false
+        content: "not the pinned key\n"
+        mode: "0644"
+
+    - name: Wait for systemd to complete initialization.  # noqa: command-instead-of-module
+      ansible.builtin.command: systemctl is-system-running
       register: systemctl_status
       until: >
         'running' in systemctl_status.stdout or
@@ -39,7 +70,7 @@
         - libssl-dev
         - libpq-dev
         - gfortran
-        - libatlas-base-dev
+        - libopenblas-dev
         - libjpeg-dev
         - libxml2-dev
         - libxslt1-dev
