@@ -40,7 +40,20 @@ def test_local_settings(host):
     assert local_settings.contains("MEDIA_ROOT = '/var/www/media/'")
     assert local_settings.user == "django_example_app"
     assert local_settings.group == "www-data"
-    assert local_settings.mode == 0o644
+    assert local_settings.mode == 0o640
+
+
+def test_rendered_env_files_are_not_world_readable(host):
+    uwsgi_ini = host.file("/home/django_example_app/app/uwsgi.ini")
+    assert uwsgi_ini.user == "django_example_app"
+    assert uwsgi_ini.group == "www-data"
+    assert uwsgi_ini.mode == 0o640
+
+    for name in ("celeryd", "celerybeat"):
+        env_file = host.file(f"/etc/default/{name}-django_example_app")
+        assert env_file.user == "root"
+        assert env_file.group == "www-data"
+        assert env_file.mode == 0o640
 
 
 def test_versioned_release_marker(host):

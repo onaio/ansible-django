@@ -70,7 +70,7 @@
   ansible.builtin.template:
     src: uwsgi.ini.j2
     dest: "{{ django_release_path }}/uwsgi.ini"
-    mode: "0644"
+    mode: "0640"
     owner: "{{ django_system_user }}"
     group: "{{ django_system_group }}"
   notify:
