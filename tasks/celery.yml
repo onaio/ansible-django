@@ -5,7 +5,7 @@
     owner: "{{ django_system_user }}"
     group: "{{ django_system_group }}"
     path: "{{ item }}"
-    mode: "0644"
+    mode: "0755"
   when:
     - item is defined
     - item is not none
@@ -18,12 +18,16 @@
     src: templates/etc/default/celeryd.j2
     dest: /etc/default/celeryd-{{ django_system_user }}
     mode: "0644"
+  notify:
+    - Restart Celery Service
 
 - name: Copy celerybeat default script
   ansible.builtin.template:
     src: templates/etc/default/celerybeat.j2
     dest: /etc/default/celerybeat-{{ django_system_user }}
     mode: "0644"
+  notify:
+    - Restart Celery Service
 
 - name: Copy celeryd upstart script
   ansible.builtin.template:
