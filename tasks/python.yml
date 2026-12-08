@@ -6,8 +6,9 @@
   become: true
   become_user: root
   block:
-    # Runs before any apt cache update: an old entry whose key is missing, or
-    # one that conflicts with the Signed-By source below, makes apt update fail.
+    # This block runs before any apt cache update. An old entry with a missing
+    # key, or one that conflicts with the Signed-By source below, makes apt
+    # update fail.
     - name: Find one-line source files listing the Python PPA
       ansible.builtin.find:
         paths: /etc/apt/sources.list.d
@@ -62,8 +63,8 @@
       failed_when: false
       check_mode: false
 
-    # The keyserver's armored output differs between requests, so the key is
-    # fetched only when the installed one is missing or does not match.
+    # The keyserver returns different armored output for each request. Fetch
+    # the key only when the installed key is missing or does not match.
     - name: Download, verify and install the Python PPA signing key
       when: >-
         _ppa_installed_key.rc != 0
