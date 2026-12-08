@@ -50,7 +50,7 @@
   failed_when: false
   when: django_codebase_link.stat.islnk | default(false)
 
-# Without a remote lookup the live release is, by definition, the desired one.
+# With no remote lookup, the live release is the desired release.
 - name: Use the live version as the desired one
   ansible.builtin.set_fact:
     django_desired_sha: "{{ django_version_marker.content | b64decode | trim }}"

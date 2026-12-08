@@ -13,8 +13,8 @@ master={{ django_wsgi_master }}
 processes={{ django_wsgi_processes }}
 pidfile={{ django_pid_file }}
 vacuum={{ django_wsgi_vacuum }}                # clear environment on exit
-harakiri={{ django_wsgi_harakiri }}            # respawn processes taking more than this many seconds
-max-requests={{ django_wsgi_max_requests }}    # respawn processes after serving this many requests
+harakiri={{ django_wsgi_harakiri }}            # respawn a process that takes more than this many seconds
+max-requests={{ django_wsgi_max_requests }}    # respawn a process after it serves this many requests
 logto={{ django_wsgi_logto }}
 virtualenv={{ django_wsgi_virtualenv }}
 {% if django_wsgi_use_cheaper %}
@@ -31,8 +31,8 @@ cheaper-step={{ django_wsgi_cheaper_spawn_rate }}
 cheaper-overload={{ django_wsgi_cheaper_overload }}
 {% endif %}
 {% if django_wsgi_static_map %}
-{# Rewrite any per-run checkout prefix to the effective release directory so
-   the rendered config is stable (and correct) on runs that skip the deploy. #}
+{# Replace the checkout prefix of this run with the release directory. The
+   rendered file then stays correct on runs that skip the deploy. #}
 static-map={{ django_wsgi_static_map | replace(django_checkout_path, django_release_path) }}
 {% endif %}
 buffer-size={{ django_wsgi_buffer_size }}

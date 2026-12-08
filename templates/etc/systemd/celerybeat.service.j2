@@ -8,8 +8,8 @@ User={{ django_system_user }}
 Group={{ django_system_group }}
 EnvironmentFile=-/etc/default/celerybeat-{{ django_system_user }}
 WorkingDirectory={{ django_codebase_path }}
-# Own runtime dir: sharing celeryd's would let this unit's stop/start wipe
-# the worker pidfiles (systemd removes a RuntimeDirectory on unit stop).
+# systemd removes a RuntimeDirectory when its unit stops. A directory shared
+# with celeryd would lose the worker pidfiles when this unit restarts.
 RuntimeDirectory=celerybeat-{{ django_system_user }}
 ExecStart=/bin/sh -c '${CELERY_BIN} -A $CELERY_APP \
     --workdir={{ django_codebase_path }} beat \

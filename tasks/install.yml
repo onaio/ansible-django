@@ -35,7 +35,7 @@
     - "{{ django_log_path }}"
     - "{{ django_system_user_home }}/.ssh"
 
-# Check runs never write the git key; real runs always remove it, even after a failure.
+# Check runs never write the git key. Real runs always remove it, also after a failure.
 - name: Fetch and install the application
   block:
     - name: Copy git key from string
@@ -66,9 +66,9 @@
       ansible.builtin.known_hosts:
         path: "{{ django_system_user_home }}/.ssh/known_hosts"
         name: github.com
-        # Strip ssh-keyscan's "# host:port banner" comment lines: the banner
-        # varies per frontend, and including it makes the entry never match the
-        # file, so the task would report changed on every run.
+        # Remove the "# host:port banner" lines from the ssh-keyscan output.
+        # The banner changes between frontends. With it, the entry never
+        # matches the file and the task reports changed on each run.
         key: "{{ lookup('pipe', 'ssh-keyscan -t rsa github.com 2>/dev/null | grep -v \"^#\"') }}"
       when:
         - django_git_key_content is defined or django_git_key_ssh_file is defined
@@ -326,7 +326,7 @@
     owner: "{{ django_system_user }}"
     group: "{{ django_system_group }}"
     mode: "0644"
-  # Rendered settings contain credentials; never print them under --diff.
+  # Rendered settings contain credentials. Do not show them under --diff.
   diff: false
   notify:
     - Restart Django Service
@@ -339,7 +339,7 @@
     owner: "{{ django_system_user }}"
     group: "{{ django_system_group }}"
     mode: "0750"
-  # Environment scripts can carry secrets; keep them out of --diff output.
+  # Environment scripts can contain secrets. Do not show them under --diff.
   diff: false
   notify:
     - Restart Django Service

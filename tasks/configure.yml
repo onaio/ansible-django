@@ -1,7 +1,7 @@
 ---
-# Tag-scoped runs (e.g. --tags config) skip install.yml, so nothing new is
-# cloned and the git key is absent. Target the live release without asking
-# the remote.
+# Runs limited by tags, such as --tags config, skip install.yml. They clone
+# nothing and have no git key, so use the live release and do not query the
+# remote.
 - name: Resolve the live release paths (config-scoped runs)
   ansible.builtin.include_tasks: version_check.yml
   vars:

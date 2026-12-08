@@ -1,6 +1,6 @@
 ---
-# A config-only run must not contact the git remote: an unreachable URL
-# stands in for a private repo whose deploy key is absent on such runs.
+# A config-only run must not contact the git remote. The unreachable URL
+# acts as a private repo whose deploy key is not on the host for such runs.
 - name: Run only the config tasks against an unreachable remote
   hosts: all
   gather_facts: false
