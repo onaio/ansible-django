@@ -6,20 +6,20 @@
       ansible.builtin.apt:
         update_cache: true
         cache_valid_time: 600
-      when: ansible_os_family == 'Debian'
+      when: ansible_facts['os_family'] == 'Debian'
 
     - name: Add a shared source list with the old one-line Python PPA entry
       ansible.builtin.copy:
         dest: /etc/apt/sources.list.d/shared.list
         force: false
         content: |
-          deb http://archive.ubuntu.com/ubuntu {{ ansible_distribution_release }} main
-          deb http://ppa.launchpad.net/deadsnakes/ppa/ubuntu {{ ansible_distribution_release }} main
+          deb http://archive.ubuntu.com/ubuntu {{ ansible_facts['distribution_release'] }} main
+          deb http://ppa.launchpad.net/deadsnakes/ppa/ubuntu {{ ansible_facts['distribution_release'] }} main
         mode: "0644"
 
     - name: Add the old one-line Python PPA entry to the main source list
       ansible.builtin.shell: |
-        echo "deb http://ppa.launchpad.net/deadsnakes/ppa/ubuntu {{ ansible_distribution_release }} main" >> /etc/apt/sources.list
+        echo "deb http://ppa.launchpad.net/deadsnakes/ppa/ubuntu {{ ansible_facts['distribution_release'] }} main" >> /etc/apt/sources.list
         touch /etc/apt/.main-list-fixture-seeded
       args:
         creates: /etc/apt/.main-list-fixture-seeded
@@ -45,7 +45,7 @@
         'degraded' in systemctl_status.stdout
       retries: 30
       delay: 5
-      when: ansible_service_mgr == 'systemd'
+      when: ansible_facts['service_mgr'] == 'systemd'
       changed_when: false
       failed_when: systemctl_status.rc > 1
   roles:
@@ -57,7 +57,7 @@
       django_manage_services: true
       django_codebase_path: "{{ django_system_user_home }}/app"
       django_versioned_path: "{{ django_codebase_path }}-versioned"
-      django_checkout_path: "{{ django_versioned_path }}/{{ ansible_date_time['epoch'] }}"
+      django_checkout_path: "{{ django_versioned_path }}/{{ ansible_facts['date_time']['epoch'] }}"
       django_git_url: "https://github.com/onaio/onadata"
       django_system_wide_dependencies:
         - binutils

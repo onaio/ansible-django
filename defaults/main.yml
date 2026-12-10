@@ -43,7 +43,7 @@ django_manage_services: false
 django_env_name: "prod"
 django_codebase_path: "{{ django_system_user_home }}/app"
 django_versioned_path: "{{ django_codebase_path }}-versioned"
-django_checkout_path: "{{ django_versioned_path }}/{{ ansible_date_time['epoch'] }}"
+django_checkout_path: "{{ django_versioned_path }}/{{ ansible_facts['date_time']['epoch'] }}"
 django_venv_path: "{{ django_system_user_home }}/.virtualenvs/{{ django_system_user }}"
 django_log_path: "/var/log/{{ django_service_name }}"
 django_pid_file: "{{ django_pid_socks_dir }}/{{ django_service_name }}.pid"

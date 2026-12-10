@@ -124,7 +124,7 @@
         name: "{{ _ppa_owner }}-{{ _ppa_name }}"
         types: deb
         uris: "https://ppa.launchpadcontent.net/{{ _ppa_owner }}/{{ _ppa_name }}/ubuntu"
-        suites: "{{ ansible_distribution_release }}"
+        suites: "{{ ansible_facts['distribution_release'] }}"
         components: main
         signed_by: "/etc/apt/keyrings/{{ _ppa_owner }}-{{ _ppa_name }}.asc"
 

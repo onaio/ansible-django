@@ -165,7 +165,7 @@
           become_user: "{{ django_system_user }}"
           with_items: "{{ django_effective_pip_paths }}"
           environment:
-            PATH: "{{ ansible_env.PATH }}:{{ ansible_user_dir }}/.local/bin"
+            PATH: "{{ ansible_facts['env'].PATH }}:{{ ansible_facts['user_dir'] }}/.local/bin"
           when:
             - django_use_regular_old_pip| bool
 
@@ -178,7 +178,7 @@
           become: true
           become_user: "{{ django_system_user }}"
           environment:
-            PATH: "{{ ansible_env.PATH }}:{{ ansible_user_dir }}/.local/bin"
+            PATH: "{{ ansible_facts['env'].PATH }}:{{ ansible_facts['user_dir'] }}/.local/bin"
           when:
             - django_use_pipenv| bool
 
@@ -199,7 +199,7 @@
           become: true
           become_user: "{{ django_system_user }}"
           environment:
-            PATH: "{{ ansible_env.PATH }}:{{ django_system_user }}/.local/bin"
+            PATH: "{{ ansible_facts['env'].PATH }}:{{ django_system_user }}/.local/bin"
           when:
             - django_use_poetry| bool
 

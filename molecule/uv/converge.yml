@@ -6,7 +6,7 @@
       ansible.builtin.apt:
         update_cache: true
         cache_valid_time: 600
-      when: ansible_os_family == 'Debian'
+      when: ansible_facts['os_family'] == 'Debian'
 
     - name: Wait for systemd to complete initialization.  # noqa: command-instead-of-module
       ansible.builtin.command: systemctl is-system-running
@@ -16,7 +16,7 @@
         'degraded' in systemctl_status.stdout
       retries: 30
       delay: 5
-      when: ansible_service_mgr == 'systemd'
+      when: ansible_facts['service_mgr'] == 'systemd'
       changed_when: false
       failed_when: systemctl_status.rc > 1
   roles:
@@ -28,7 +28,7 @@
       django_manage_services: false
       django_codebase_path: "{{ django_system_user_home }}/app"
       django_versioned_path: "{{ django_codebase_path }}-versioned"
-      django_checkout_path: "{{ django_versioned_path }}/{{ ansible_date_time['epoch'] }}"
+      django_checkout_path: "{{ django_versioned_path }}/{{ ansible_facts['date_time']['epoch'] }}"
       # Pull from the local fixture repo seeded in prepare.yml.
       django_git_url: "/opt/sample-uv-project"
       django_git_version: "main"
