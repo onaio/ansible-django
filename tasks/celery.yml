@@ -17,7 +17,9 @@
   ansible.builtin.template:
     src: templates/etc/default/celeryd.j2
     dest: /etc/default/celeryd-{{ django_system_user }}
-    mode: "0644"
+    owner: root
+    group: "{{ django_system_group }}"
+    mode: "0640"
   notify:
     - Restart Celery Service
 
@@ -25,7 +27,9 @@
   ansible.builtin.template:
     src: templates/etc/default/celerybeat.j2
     dest: /etc/default/celerybeat-{{ django_system_user }}
-    mode: "0644"
+    owner: root
+    group: "{{ django_system_group }}"
+    mode: "0640"
   notify:
     - Restart Celery Service
 

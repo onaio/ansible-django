@@ -325,7 +325,7 @@
     dest: "{{ django_effective_local_settings_path }}"
     owner: "{{ django_system_user }}"
     group: "{{ django_system_group }}"
-    mode: "0644"
+    mode: "0640"
   # Rendered settings contain credentials. Do not show them under --diff.
   diff: false
   notify:
