@@ -1,22 +1,132 @@
----
-- name: Ensure `GnuPG` is installed
+- name: Remove the old one-line Python PPA entries
+  when: django_python_apt_ppa | length > 0
+  vars:
+    _ppa_owner: "{{ (django_python_apt_ppa | regex_replace('^ppa:', '')).split('/') | first }}"
+    _ppa_name: "{{ (django_python_apt_ppa | regex_replace('^ppa:', '')).split('/') | last }}"
+  become: true
+  become_user: root
+  block:
+    # This block runs before any apt cache update. An old entry with a missing
+    # key, or one that conflicts with the Signed-By source below, makes apt
+    # update fail.
+    - name: Find one-line source files listing the Python PPA
+      ansible.builtin.find:
+        paths: /etc/apt/sources.list.d
+        patterns: "*.list"
+        contains: ".*ppa\\.launchpad(content)?\\.net/{{ _ppa_owner }}/{{ _ppa_name }}/.*"
+      register: _ppa_list_files
+
+    - name: Remove one-line entries for the Python PPA
+      ansible.builtin.lineinfile:
+        path: "{{ item.path }}"
+        regexp: "^\\s*deb(-src)?\\s.*ppa\\.launchpad(content)?\\.net/{{ _ppa_owner }}/{{ _ppa_name }}/"
+        state: absent
+      loop: "{{ [{'path': '/etc/apt/sources.list'}] + _ppa_list_files.files }}"
+      loop_control:
+        label: "{{ item.path }}"
+
+- name: Ensure the APT repository tooling is installed
   ansible.builtin.apt:
-    name: gnupg
+    name:
+      - gnupg
+      - python3-debian
     state: present
-    update_cache: "yes"
+    update_cache: true
   become: true
   become_user: root
 
-- name: Add deadsnakes PPA
-  ansible.builtin.apt_repository:
-    repo: "{{ django_python_apt_ppa }}"
-    state: present
+- name: Add the Python PPA
+  when: django_python_apt_ppa | length > 0
+  vars:
+    _ppa_owner: "{{ (django_python_apt_ppa | regex_replace('^ppa:', '')).split('/') | first }}"
+    _ppa_name: "{{ (django_python_apt_ppa | regex_replace('^ppa:', '')).split('/') | last }}"
   become: true
   become_user: root
-  register: deadsnakes_ppa
-  retries: 3
-  delay: 10
-  until: deadsnakes_ppa is success
+  block:
+    - name: Ensure the APT keyrings directory exists
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Read the installed Python PPA signing key fingerprint
+      ansible.builtin.command:
+        argv:
+          - gpg
+          - --show-keys
+          - --with-colons
+          - "/etc/apt/keyrings/{{ _ppa_owner }}-{{ _ppa_name }}.asc"
+      register: _ppa_installed_key
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    # The keyserver returns different armored output for each request. Fetch
+    # the key only when the installed key is missing or does not match.
+    - name: Download, verify and install the Python PPA signing key
+      when: >-
+        _ppa_installed_key.rc != 0
+        or (_ppa_installed_key.stdout_lines | select('match', '^pub:') | list | length) != 1
+        or (_ppa_installed_key.stdout_lines | select('match', '^fpr:') | first).split(':')[9]
+           != django_python_apt_ppa_key_fingerprint | replace(' ', '') | upper
+      block:
+        - name: Download the Python PPA signing key
+          ansible.builtin.get_url:
+            url: "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x{{ django_python_apt_ppa_key_fingerprint | replace(' ', '') }}"
+            dest: "/var/tmp/{{ _ppa_owner }}-{{ _ppa_name }}.asc"
+            mode: "0644"
+            force: true
+          register: _ppa_key_download
+          retries: 3
+          delay: 10
+          until: _ppa_key_download is success
+
+        - name: Read the Python PPA signing key fingerprint
+          when: not ansible_check_mode
+          ansible.builtin.command:
+            argv:
+              - gpg
+              - --show-keys
+              - --with-colons
+              - "/var/tmp/{{ _ppa_owner }}-{{ _ppa_name }}.asc"
+          register: _ppa_key_details
+          changed_when: false
+
+        - name: Check the Python PPA signing key matches the pinned fingerprint
+          when: not ansible_check_mode
+          vars:
+            _ppa_key_lines: "{{ _ppa_key_details.stdout_lines }}"
+          ansible.builtin.assert:
+            that:
+              - _ppa_key_lines | select('match', '^pub:') | list | length == 1
+              - (_ppa_key_lines | select('match', '^fpr:') | first).split(':')[9] == django_python_apt_ppa_key_fingerprint | replace(' ', '') | upper
+            fail_msg: "The downloaded Python PPA key does not match django_python_apt_ppa_key_fingerprint"
+
+        - name: Install the Python PPA signing key
+          when: not ansible_check_mode
+          ansible.builtin.copy:
+            src: "/var/tmp/{{ _ppa_owner }}-{{ _ppa_name }}.asc"
+            dest: "/etc/apt/keyrings/{{ _ppa_owner }}-{{ _ppa_name }}.asc"
+            remote_src: true
+            owner: root
+            group: root
+            mode: "0644"
+      always:
+        - name: Remove the downloaded Python PPA signing key
+          ansible.builtin.file:
+            path: "/var/tmp/{{ _ppa_owner }}-{{ _ppa_name }}.asc"
+            state: absent
+
+    - name: Add the Python PPA source
+      ansible.builtin.deb822_repository:
+        name: "{{ _ppa_owner }}-{{ _ppa_name }}"
+        types: deb
+        uris: "https://ppa.launchpadcontent.net/{{ _ppa_owner }}/{{ _ppa_name }}/ubuntu"
+        suites: "{{ ansible_distribution_release }}"
+        components: main
+        signed_by: "/etc/apt/keyrings/{{ _ppa_owner }}-{{ _ppa_name }}.asc"
 
 - name: Install python packages
   ansible.builtin.apt:

@@ -1,0 +1,37 @@
+---
+# A config-only run must not contact the git remote. The unreachable URL
+# acts as a private repo whose deploy key is not on the host for such runs.
+- name: Run only the config tasks against an unreachable remote
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Read the live release before the config-only run
+      ansible.builtin.command: readlink -f /home/django_example_app/app
+      register: release_before
+      changed_when: false
+
+    - name: Run the converge playbook with --tags config
+      ansible.builtin.command:
+        argv:
+          - ansible-playbook
+          - -i
+          - "{{ lookup('env', 'MOLECULE_INVENTORY_FILE') }}"
+          - "{{ lookup('env', 'MOLECULE_SCENARIO_DIRECTORY') }}/converge.yml"
+          - --tags
+          - config
+          - -e
+          - django_git_url=https://git.invalid/onaio/onadata
+      delegate_to: localhost
+      register: config_run
+      changed_when: false
+      failed_when: config_run.rc != 0
+
+    - name: Read the live release after the config-only run
+      ansible.builtin.command: readlink -f /home/django_example_app/app
+      register: release_after
+      changed_when: false
+
+    - name: Assert the config-only run kept the live release
+      ansible.builtin.assert:
+        that:
+          - release_after.stdout == release_before.stdout

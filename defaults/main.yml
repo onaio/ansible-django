@@ -4,7 +4,9 @@ django_system_group: "www-data"
 django_system_user_home: "/home/{{ django_system_user }}"
 
 # python
+# Set to "" to install Python without a PPA
 django_python_apt_ppa: "ppa:deadsnakes/ppa"
+django_python_apt_ppa_key_fingerprint: "F23C5A6CF475977595C89F51BA6932366A755776"
 django_python_packages:
   - "{{ django_python_version }}"
   - "{{ django_python_version }}-dev"
@@ -54,6 +56,8 @@ django_celerybeat_extra_env_vars: []
 # Python packages
 django_install_virtualenv: true
 django_recreate_virtual_env: false
+# Force a full redeploy even when the desired version is already live
+django_force_deploy: false
 django_setuptools_version:
 
 ## pipenv
@@ -179,8 +183,13 @@ django_celeryd_log_level: "INFO"
 django_celerybeat_log_level: "INFO"
 django_celeryd_pid_directory: "/run/celery-{{ django_system_user }}"
 django_celeryd_pid_file: "{{ django_celeryd_pid_directory }}/%n.pid"
-django_celery_beat_pid_directory: "/var/run/{{ django_system_user }}"
+# The RuntimeDirectory of the celerybeat unit. Do not put the pidfile in the
+# uwsgi unit's /run/<service> directory: systemd clears it at each uwsgi restart.
+django_celery_beat_pid_directory: "/run/celerybeat-{{ django_system_user }}"
 django_celery_beat_pid_file: "{{ django_celery_beat_pid_directory }}/celerybeat.pid"
 
 # Celery systemd service
 django_celeryd_timeoutsec: 100
+# Stop timeout for the celery worker unit. It gives typical tasks time to
+# finish, and a stuck worker cannot block a deploy restart for ever.
+django_celeryd_stop_timeoutsec: 360
