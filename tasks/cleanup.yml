@@ -1,9 +1,6 @@
 ---
-- name: Validate the release retention count
-  ansible.builtin.assert:
-    that:
-      - django_releases_to_keep | string is match('^[1-9][0-9]*$')
-    fail_msg: django_releases_to_keep must be a positive integer
+- name: Validate retention when cleanup runs independently
+  ansible.builtin.import_tasks: validate_retention.yml
 
 - name: Identify the active release before cleanup
   ansible.builtin.stat:
