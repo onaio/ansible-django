@@ -1,0 +1,58 @@
+---
+- name: Check release retention on disposable directories
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files:
+    - ../defaults/main.yml
+  tasks:
+    - name: Create a temporary deployment
+      ansible.builtin.tempfile:
+        state: directory
+      register: sandbox
+
+    - name: Exercise release cleanup
+      vars:
+        django_codebase_path: "{{ sandbox.path }}/app"
+        django_versioned_path: "{{ sandbox.path }}/releases"
+      block:
+        - name: Create the releases directory
+          ansible.builtin.file:
+            path: "{{ django_versioned_path }}"
+            state: directory
+            mode: "0755"
+
+        - name: Create three releases with distinct modification times
+          ansible.builtin.file:
+            path: "{{ django_versioned_path }}/{{ item }}"
+            state: directory
+            modification_time: "2024010{{ item }}0000.00"
+            mode: "0755"
+          loop: [1, 2, 3]
+
+        - name: Model a rollback to the oldest release
+          ansible.builtin.file:
+            src: "{{ django_versioned_path }}/1"
+            dest: "{{ django_codebase_path }}"
+            state: link
+
+        - name: Keep the latest release and protect the running release
+          ansible.builtin.include_tasks: ../tasks/cleanup.yml
+          vars:
+            django_releases_to_keep: 1
+
+        - name: List remaining releases
+          ansible.builtin.find:
+            paths: "{{ django_versioned_path }}"
+            file_type: directory
+          register: remaining
+
+        - name: Verify only the unused older release was removed
+          ansible.builtin.assert:
+            that:
+              - remaining.files | map(attribute='path') | map('basename') | sort == ['1', '3']
+      always:
+        - name: Remove the temporary deployment
+          ansible.builtin.file:
+            path: "{{ sandbox.path }}"
+            state: absent

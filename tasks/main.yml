@@ -1,4 +1,9 @@
 ---
+- name: Validate retention before making deployment changes
+  ansible.builtin.import_tasks: validate_retention.yml
+  tags:
+    - always
+
 - name: Install python
   ansible.builtin.include_tasks: python.yml
   tags:

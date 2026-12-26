@@ -17,6 +17,10 @@ Both `Django` and `celery` are installed and set up as `systemd` services.
 
 Some of the more important variables are briefly described below. You can see all variables by looking at the `defaults/main.yml` file.
 
+Set `django_releases_to_keep` to a positive integer to control how many recent
+releases cleanup retains by modification time. The default is 10. After a
+rollback, cleanup also keeps the active release if it falls outside that set.
+
 ```yml
 django_system_user: "django_app" # name of the user that will own the django installation
 
