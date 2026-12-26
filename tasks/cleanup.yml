@@ -1,14 +1,27 @@
 ---
+- name: Validate the release retention count
+  ansible.builtin.assert:
+    that:
+      - django_releases_to_keep | string is match('^[1-9][0-9]*$')
+    fail_msg: django_releases_to_keep must be a positive integer
+
+- name: Identify the active release before cleanup
+  ansible.builtin.stat:
+    path: "{{ django_codebase_path }}"
+    follow: false
+  register: django_active_release
+
 - name: Get previous app deploy listing
   command: ls -tr1 chdir={{ django_versioned_path }}
   register: versioned_list
+  check_mode: false
   changed_when: false
   tags:
     - skip_ansible_lint
 
-- name: Remove extra files from app directroy
+- name: Remove old releases from the app directory
   ansible.builtin.file:
-    path: "{{ django_versioned_path }}/{{ versioned_list.stdout_lines[item | int] }}"
+    path: "{{ django_versioned_path }}/{{ item }}"
     state: absent
-  with_sequence: start=0 end={{ versioned_list.stdout_lines | length - 11 if versioned_list.stdout_lines | length > 10 else 0 }}
-  when: versioned_list.stdout_lines | length > 10
+  loop: "{{ versioned_list.stdout_lines[:-(django_releases_to_keep | int)] }}"
+  when: item != (django_active_release.stat.lnk_source | default('') | basename)
